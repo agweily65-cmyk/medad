@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "An editorial article published on Midad.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 4, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "excerpt": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "content": { "type": "string", "minLength": 20, "maxLength": 60000 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "التقنية والذكاء الاصطناعي",
+            "تطوير الذات",
+            "ريادة الأعمال",
+            "الأدب والثقافة",
+            "التاريخ"
+          ]
+        },
+        "author": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorRole": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "readTime": { "type": "number" },
+        "views": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "coverImage": { "type": "string", "maxLength": 400 },
+        "coverVariant": { "type": "string", "maxLength": 40 },
+        "keywords": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "slug",
+        "excerpt",
+        "content",
+        "category",
+        "author",
+        "publishedAt",
+        "updatedAt",
+        "readTime",
+        "views",
+        "featured",
+        "status",
+        "coverVariant"
+      ]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "A curated book review entry in the Midad library.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "author": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "year": { "type": "number" },
+        "pages": { "type": "number" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "التقنية والذكاء الاصطناعي",
+            "تطوير الذات",
+            "ريادة الأعمال",
+            "الأدب والثقافة",
+            "التاريخ"
+          ]
+        },
+        "rating": { "type": "number" },
+        "isbn": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "review": { "type": "string", "minLength": 20, "maxLength": 30000 },
+        "quotes": { "type": "array" },
+        "coverImage": { "type": "string", "maxLength": 400 },
+        "coverTheme": { "type": "string", "maxLength": 40 },
+        "excerptText": { "type": "string", "maxLength": 12000 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": [
+        "title",
+        "slug",
+        "author",
+        "year",
+        "pages",
+        "category",
+        "rating",
+        "summary",
+        "review",
+        "coverTheme",
+        "status",
+        "publishedAt"
+      ]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A public reader comment on an article (no PII email stored).",
+      "type": "object",
+      "properties": {
+        "articleId": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "approved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "displayDate": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["articleId", "authorName", "body", "status", "createdAt", "displayDate"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "A private contact form submission readable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["unread", "read"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "displayDate": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt", "displayDate"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "A private newsletter subscription email readable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "displayDate": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["email", "createdAt", "displayDate"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public site configuration editable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "contactEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "editorialNote": { "type": "string", "maxLength": 500 },
+        "location": { "type": "string", "maxLength": 120 },
+        "responseTime": { "type": "string", "maxLength": 120 },
+        "adsenseEnabled": { "type": "boolean" },
+        "adsenseClientId": { "type": "string", "maxLength": 60 },
+        "twitterUrl": { "type": "string", "maxLength": 240 },
+        "linkedinUrl": { "type": "string", "maxLength": 240 },
+        "youtubeUrl": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "contactEmail", "adsenseEnabled"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin allowlist document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Published articles are publicly readable; drafts and writes require verified admin."
+    },
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Published books are publicly readable; writes require verified admin."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Approved comments are publicly readable; visitors can create pending comments; moderation requires verified admin."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "PII-isolated contact form submissions; visitors can create; only verified admins can read, update, or delete."
+    },
+    "/newsletter/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "PII-isolated newsletter subscribers; visitors can subscribe; only verified admins can read or delete."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public site configuration document (public); writes require verified admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin allowlist records readable only by the matching user."
+    }
+  }
+}

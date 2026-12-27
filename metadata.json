@@ -1,0 +1,6 @@
+{
+  "name": "مِداد — مجلة المقالات ومكتبة الكتب",
+  "description": "منصة تحريرية عربية فاخرة لنشر المقالات الفكرية والتقنية ومراجعات الكتب، متوافقة مع معايير SEO وجاهزة لـ Google AdSense مع لوحة تحكم إدارية متكاملة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
