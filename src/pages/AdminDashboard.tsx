@@ -143,39 +143,37 @@ export function AdminDashboard({
   const handleSyncInitialCatalog = async () => {
     setBusy(true);
     try {
-      const batch1 = writeBatch(db);
-      INITIAL_ARTICLES.slice(0, 12).forEach(({ id, ...art }) => {
-        batch1.set(doc(db, 'articles', id), {
-          ...art,
-          coverImage: art.coverImage || '',
-          serverUpdatedAt: serverTimestamp(),
+      const chunkSize = 20;
+      for (let i = 0; i < INITIAL_ARTICLES.length; i += chunkSize) {
+        const batch = writeBatch(db);
+        INITIAL_ARTICLES.slice(i, i + chunkSize).forEach(({ id, ...art }) => {
+          batch.set(doc(db, 'articles', id), {
+            ...art,
+            coverImage: art.coverImage || '',
+            serverUpdatedAt: serverTimestamp(),
+          });
         });
-      });
-      await batch1.commit();
+        await batch.commit();
+      }
 
-      const batch2 = writeBatch(db);
-      INITIAL_ARTICLES.slice(12).forEach(({ id, ...art }) => {
-        batch2.set(doc(db, 'articles', id), {
-          ...art,
-          coverImage: art.coverImage || '',
-          serverUpdatedAt: serverTimestamp(),
-        });
-      });
+      const bookBatch = writeBatch(db);
       INITIAL_BOOKS.forEach(({ id, ...book }) => {
-        batch2.set(doc(db, 'books', id), {
+        bookBatch.set(doc(db, 'books', id), {
           ...book,
           coverImage: book.coverImage || '',
         });
       });
-      batch2.set(doc(db, 'settings', 'public'), {
+      bookBatch.set(doc(db, 'settings', 'public'), {
         ...draftSettings,
         updatedAt: serverTimestamp(),
       });
-      await batch2.commit();
+      await bookBatch.commit();
 
       await onRefreshPublic();
       await loadAdminData();
-      showToast('تمت مزامنة المقالات الـ ٢٠ والكتب الـ ٨ وإعدادات الموقع مع قاعدة البيانات بنجاح.');
+      showToast(
+        `تمت مزامنة ${INITIAL_ARTICLES.length} مقالاً و${INITIAL_BOOKS.length} كتاباً وإعدادات الموقع مع قاعدة البيانات بنجاح.`
+      );
     } catch (err) {
       showToast('حدث خطأ أثناء المزامنة مع Firestore.');
       handleFirestoreError(err, OperationType.WRITE, 'articles-books-sync');
@@ -518,7 +516,7 @@ export function AdminDashboard({
                 مزامنة المحتوى التأسيسي مع Firestore
               </h2>
               <p className="text-sm text-[#4A4E59] dark:text-[#C8C4BA] leading-relaxed">
-                انقر على الزر التالي لرفع المقالات الـ ٢٠ الحصرية والكتب الـ ٨ وإعدادات الموقع الافتراضية إلى قاعدة بيانات Firestore مرة واحدة حتى تتمكن من تعديلها وإدارتها مباشرة.
+                انقر على الزر التالي لرفع {INITIAL_ARTICLES.length} مقالاً حصرياً و{INITIAL_BOOKS.length} كتاباً وإعدادات الموقع الافتراضية إلى قاعدة بيانات Firestore حتى تتمكن من تعديلها وإدارتها مباشرة.
               </p>
             </div>
             <button

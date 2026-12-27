@@ -1,4 +1,5 @@
 import type { Book } from '../types';
+import { BOOKS_EXTRA } from './booksExtra';
 
 const IMG_BOOK_PHILOSOPHY = '/src/assets/images/book_cover_philosophy_1798328718742.jpg';
 const IMG_BOOK_ARCH = '/src/assets/images/book_cover_architecture_1798328718446.jpg';
@@ -244,4 +245,5 @@ export const INITIAL_BOOKS: Book[] = [
 
 يؤكد الكتاب أن الوضوح البصري والسرعة وتنظيم التسلسل الهرمي للمعلومات هي العناصر الحاسمة التي تجعل القارئ يستمتع بالمقال ويبقى داخل المنصة لفترة أطول.`,
   },
+  ...BOOKS_EXTRA,
 ];
