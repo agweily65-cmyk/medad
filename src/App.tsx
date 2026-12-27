@@ -14,7 +14,7 @@ import { INITIAL_ARTICLES } from './data/articles';
 import { INITIAL_BOOKS } from './data/books';
 import { DEFAULT_SETTINGS, INITIAL_COMMENTS } from './data/defaults';
 import { auth, db, isAuthorizedAdmin, testConnection } from './lib/firebase';
-import { applySeo } from './lib/seo';
+import { applySeo, DEFAULT_OG_IMAGE, getSiteOrigin, toAbsoluteUrl, toIsoDate } from './lib/seo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -28,16 +28,24 @@ import { BookDetailsPage } from './pages/BookDetailsPage';
 import { ContactPage } from './pages/ContactPage';
 import { AboutPage, DmcaPage, PrivacyPolicyPage, TermsPage } from './pages/StaticPages';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { CATEGORIES } from './types';
 
-function parseHash(): RouteState {
-  const raw = window.location.hash.replace(/^#\/?/, '').trim();
-  if (!raw) return { page: 'home' };
-  const [segment, param] = raw.split('/');
+function parsePathname(): RouteState {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  const searchParams = new URLSearchParams(window.location.search);
+  const segments = pathname.split('/').filter(Boolean);
+
+  if (segments.length === 0) return { page: 'home' };
+  const [segment, param] = segments;
+
   switch (segment) {
-    case 'articles':
-      return { page: 'articles', category: 'الكل' };
+    case 'articles': {
+      const catParam = searchParams.get('category');
+      const matched = CATEGORIES.find((c) => c === catParam);
+      return { page: 'articles', category: matched || 'الكل' };
+    }
     case 'article':
-      return param ? { page: 'article', slug: decodeURIComponent(param) } : { page: 'articles' };
+      return param ? { page: 'article', slug: decodeURIComponent(param) } : { page: 'articles', category: 'الكل' };
     case 'books':
       return { page: 'books' };
     case 'book':
@@ -59,8 +67,25 @@ function parseHash(): RouteState {
   }
 }
 
+function buildRoutePath(page: PageName, slug?: string, category?: Category | 'الكل'): string {
+  switch (page) {
+    case 'home':
+      return '/';
+    case 'article':
+      return slug ? `/article/${encodeURIComponent(slug)}` : '/articles';
+    case 'book':
+      return slug ? `/book/${encodeURIComponent(slug)}` : '/books';
+    case 'articles':
+      return category && category !== 'الكل'
+        ? `/articles?category=${encodeURIComponent(category)}`
+        : '/articles';
+    default:
+      return `/${page}`;
+  }
+}
+
 export default function App() {
-  const [route, setRoute] = useState<RouteState>(() => parseHash());
+  const [route, setRoute] = useState<RouteState>(() => parsePathname());
   const [searchOpen, setSearchOpen] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
@@ -88,14 +113,14 @@ export default function App() {
     }
   }, [isDark]);
 
-  // Listen for hash route changes
+  // Listen for browser back/forward navigation (History API)
   useEffect(() => {
-    const onHash = () => {
-      setRoute(parseHash());
+    const onPopState = () => {
+      setRoute(parsePathname());
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   // Firebase Auth listener + startup connection test
@@ -171,20 +196,19 @@ export default function App() {
 
   const navigate = useCallback(
     (page: PageName, slug?: string, category?: Category | 'الكل') => {
-      if (page === 'home') {
-        window.location.hash = '';
-        setRoute({ page: 'home' });
-      } else if (page === 'article' && slug) {
-        window.location.hash = `#article/${encodeURIComponent(slug)}`;
+      const nextPath = buildRoutePath(page, slug, category);
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (currentFull !== nextPath) {
+        window.history.pushState({}, '', nextPath);
+      }
+
+      if (page === 'article' && slug) {
         setRoute({ page: 'article', slug });
       } else if (page === 'book' && slug) {
-        window.location.hash = `#book/${encodeURIComponent(slug)}`;
         setRoute({ page: 'book', slug });
       } else if (page === 'articles') {
-        window.location.hash = '#articles';
         setRoute({ page: 'articles', category: category || 'الكل' });
       } else {
-        window.location.hash = `#${page}`;
         setRoute({ page });
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -202,38 +226,63 @@ export default function App() {
     [route, books]
   );
 
-  // Dynamic SEO & Schema.org JSON-LD per route
+  // Dynamic SEO & Schema.org JSON-LD per route (clean URLs without #)
   useEffect(() => {
     const site = settings.siteName;
+    const siteOrigin = getSiteOrigin();
     if (route.page === 'article' && activeArticle) {
+      const canonicalPath = `/article/${encodeURIComponent(activeArticle.slug)}`;
+      const imagePath = activeArticle.coverImage || DEFAULT_OG_IMAGE;
+      const absoluteImage = toAbsoluteUrl(imagePath);
+      const publishedIso = toIsoDate(activeArticle.publishedAt);
+      const updatedIso = toIsoDate(activeArticle.updatedAt || activeArticle.publishedAt);
+
       applySeo({
         title: `${activeArticle.title} | ${site}`,
         description: activeArticle.excerpt,
         type: 'article',
+        canonicalPath,
+        image: imagePath,
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'Article',
           headline: activeArticle.title,
           description: activeArticle.excerpt,
           inLanguage: 'ar',
+          image: [absoluteImage],
+          datePublished: publishedIso,
+          dateModified: updatedIso,
+          mainEntityOfPage: {
+            '@type': 'WebPage',
+            '@id': `${siteOrigin}${canonicalPath}`,
+          },
           author: { '@type': 'Person', name: activeArticle.author },
           publisher: { '@type': 'Organization', name: site },
           articleSection: activeArticle.category,
         },
       });
     } else if (route.page === 'book' && activeBook) {
+      const canonicalPath = `/book/${encodeURIComponent(activeBook.slug)}`;
+      const imagePath = activeBook.coverImage || DEFAULT_OG_IMAGE;
+      const absoluteImage = toAbsoluteUrl(imagePath);
+
       applySeo({
         title: `مراجعة كتاب ${activeBook.title} — ${activeBook.author} | ${site}`,
         description: activeBook.summary,
         type: 'book',
+        canonicalPath,
+        image: imagePath,
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'Book',
           name: activeBook.title,
+          description: activeBook.summary,
+          image: absoluteImage,
           author: { '@type': 'Person', name: activeBook.author },
           inLanguage: 'ar',
           numberOfPages: activeBook.pages,
           isbn: activeBook.isbn || undefined,
+          url: `${siteOrigin}${canonicalPath}`,
           aggregateRating: {
             '@type': 'AggregateRating',
             ratingValue: activeBook.rating,
@@ -260,6 +309,8 @@ export default function App() {
         title: titles[route.page],
         description: settings.tagline,
         type: 'website',
+        canonicalPath: buildRoutePath(route.page, route.slug, route.category),
+        image: DEFAULT_OG_IMAGE,
       });
     }
   }, [route, activeArticle, activeBook, settings]);

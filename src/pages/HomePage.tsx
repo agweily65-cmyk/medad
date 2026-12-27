@@ -226,13 +226,12 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Non-intrusive AdSense Slot */}
-      {settings.adsenseEnabled && (
+      {/* Non-intrusive AdSense Slot (auto-hidden without real ca-pub ID) */}
+      {settings.adsenseEnabled && /^ca-pub-\d{10,}$/i.test((settings.adsenseClientId || '').trim()) && (
         <div className="py-10 border-b border-[#E6E2D8] dark:border-[#2E2D2A]">
           <AdSlot
             enabled={settings.adsenseEnabled}
             clientId={settings.adsenseClientId}
-            slotLabel="مساحة إعلانية أفقية متوافقة مع Google AdSense"
           />
         </div>
       )}

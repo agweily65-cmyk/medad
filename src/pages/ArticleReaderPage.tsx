@@ -328,13 +328,12 @@ export function ArticleReaderPage({
                   ))}
                 </ul>
 
-                {settings.adsenseEnabled && (
+                {settings.adsenseEnabled && /^ca-pub-\d{10,}$/i.test((settings.adsenseClientId || '').trim()) && (
                   <div className="pt-8">
                     <AdSlot
                       enabled={settings.adsenseEnabled}
                       clientId={settings.adsenseClientId}
                       format="rectangle"
-                      slotLabel="وحدة إعلانية جانبية"
                     />
                   </div>
                 )}
@@ -400,13 +399,12 @@ export function ArticleReaderPage({
               </div>
             </div>
 
-            {/* In-article horizontal AdSense slot */}
-            {settings.adsenseEnabled && (
+            {/* In-article horizontal AdSense slot (auto-hidden without real ca-pub ID) */}
+            {settings.adsenseEnabled && /^ca-pub-\d{10,}$/i.test((settings.adsenseClientId || '').trim()) && (
               <div className="my-10">
                 <AdSlot
                   enabled={settings.adsenseEnabled}
                   clientId={settings.adsenseClientId}
-                  slotLabel="مساحة إعلانية أسفل المقال"
                 />
               </div>
             )}

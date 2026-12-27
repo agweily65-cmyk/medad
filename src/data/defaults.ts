@@ -1,15 +1,20 @@
 import type { CommentItem, SiteSettings } from '../types';
 
+const envContactEmail = (import.meta.env.VITE_CONTACT_EMAIL || '').trim();
+const envAdsenseClientId = (import.meta.env.VITE_ADSENSE_CLIENT_ID || '').trim();
+const envAdsenseEnabled =
+  import.meta.env.VITE_ADSENSE_ENABLED === 'true' && Boolean(envAdsenseClientId);
+
 export const DEFAULT_SETTINGS: SiteSettings = {
   siteName: 'مِداد',
   tagline: 'مجلة فكرية ومكتبة كتب عربية مستقلة تبحث عن المعنى العميق وسط ضجيج العصر.',
-  contactEmail: 'editorial@midad-journal.example',
+  contactEmail: envContactEmail || 'contact@midad-journal.com',
   editorialNote:
     'تنشر مِداد مقالات تحليلية أصلية ومراجعات نقدية للكتب وفق معايير تحريرية صارمة تضمن الدقة والاستقلالية الفكرية.',
   location: 'منصة رقمية عربية مستقلة — تحرير عابر للحدود',
   responseTime: 'نرد على الرسائل التحريرية والشراكات خلال يومي عمل.',
-  adsenseEnabled: true,
-  adsenseClientId: '',
+  adsenseEnabled: envAdsenseEnabled,
+  adsenseClientId: envAdsenseClientId,
   twitterUrl: 'https://x.com',
   linkedinUrl: 'https://linkedin.com',
   youtubeUrl: 'https://youtube.com',

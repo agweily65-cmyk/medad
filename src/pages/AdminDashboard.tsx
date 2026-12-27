@@ -313,25 +313,25 @@ export function AdminDashboard({
   };
 
   const downloadSeoFile = (filename: 'ads.txt' | 'robots.txt' | 'sitemap.xml') => {
-    const origin = window.location.origin;
+    const origin = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/+$/, '');
     let body = '';
     if (filename === 'ads.txt') {
       const pubId = draftSettings.adsenseClientId.replace(/^ca-/, '').trim() || 'pub-0000000000000000';
       body = `google.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`;
     } else if (filename === 'robots.txt') {
-      body = `User-agent: *\nAllow: /\nDisallow: /#admin\n\nSitemap: ${origin}/sitemap.xml\n`;
+      body = `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${origin}/sitemap.xml\n`;
     } else {
       const urls = [
         `${origin}/`,
-        `${origin}/#articles`,
-        `${origin}/#books`,
-        `${origin}/#about`,
-        `${origin}/#contact`,
-        `${origin}/#privacy`,
-        `${origin}/#terms`,
-        `${origin}/#dmca`,
-        ...articles.filter((a) => a.status === 'published').map((a) => `${origin}/#article/${a.slug}`),
-        ...books.filter((b) => b.status === 'published').map((b) => `${origin}/#book/${b.slug}`),
+        `${origin}/articles`,
+        `${origin}/books`,
+        `${origin}/about`,
+        `${origin}/contact`,
+        `${origin}/privacy`,
+        `${origin}/terms`,
+        `${origin}/dmca`,
+        ...articles.filter((a) => a.status === 'published').map((a) => `${origin}/article/${encodeURIComponent(a.slug)}`),
+        ...books.filter((b) => b.status === 'published').map((b) => `${origin}/book/${encodeURIComponent(b.slug)}`),
       ];
       body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
         .map((u) => `  <url><loc>${u}</loc></url>`)
@@ -395,7 +395,7 @@ export function AdminDashboard({
           </button>
 
           <a
-            href={typeof window !== 'undefined' ? window.location.href : '#admin'}
+            href={typeof window !== 'undefined' ? `${window.location.origin}/admin` : '/admin'}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full py-2.5 px-5 text-xs font-medium border border-[#E6E2D8] dark:border-[#2E2D2A] text-[#4A4E59] dark:text-[#C8C4BA] hover:text-[#1A1F2C] dark:hover:text-[#F4F1EA] hover:border-[#B8860B] transition-colors rounded-sm"
