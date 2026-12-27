@@ -31,7 +31,9 @@ import type {
   SiteSettings,
 } from '../types';
 import {
+  ADMIN_EMAIL,
   db,
+  getAuthErrorDetails,
   handleFirestoreError,
   isAuthorizedAdmin,
   OperationType,
@@ -63,6 +65,8 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const [tab, setTab] = useState<AdminTab>('overview');
   const [authError, setAuthError] = useState('');
+  const [authErrorCode, setAuthErrorCode] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -113,14 +117,26 @@ export function AdminDashboard({
   };
 
   const handleSignIn = async () => {
+    if (signingIn) return;
     setAuthError('');
+    setAuthErrorCode('');
+    setSigningIn(true);
     try {
       const signed = await signInAdminWithGoogle();
       if (!isAuthorizedAdmin(signed)) {
-        setAuthError('هذا الحساب غير مصرح له بالوصول إلى لوحة التحكم الإدارية.');
+        const currentEmail = signed.email || 'غير معروف';
+        const verifiedNote = signed.emailVerified ? '' : ' (البريد غير موثّق)';
+        setAuthError(
+          `تم تسجيل الدخول بالحساب (${currentEmail})${verifiedNote}، لكن الدخول للوحة التحكم مقتصر على الحساب المعتمد (${ADMIN_EMAIL}).`
+        );
       }
-    } catch {
-      setAuthError('تعذّر إتمام تسجيل الدخول. تأكد من السماح بالنوافذ المنبثقة.');
+    } catch (err) {
+      const details = getAuthErrorDetails(err);
+      setAuthError(details.message);
+      setAuthErrorCode(details.code);
+      console.error('Admin sign-in failed:', details.code, err);
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -358,25 +374,50 @@ export function AdminDashboard({
         </div>
 
         {authError && (
-          <p className="text-xs text-[#9A3412] dark:text-[#F29E79]">{authError}</p>
+          <div className="p-4 text-right bg-[#FFF5F2] dark:bg-[#2A1916] border border-[#9A3412]/25 dark:border-[#F29E79]/30 space-y-1.5">
+            <p className="text-xs leading-relaxed text-[#9A3412] dark:text-[#F29E79]">
+              {authError}
+            </p>
+            {authErrorCode && (
+              <p dir="ltr" className="text-[11px] font-mono text-[#7C2D12] dark:text-[#E5B8A6] text-left">
+                {authErrorCode}
+              </p>
+            )}
+          </div>
         )}
 
         <div className="flex flex-col gap-3">
           <button
             type="button"
-            onClick={handleSignIn}
-            className="w-full py-3 px-6 text-sm font-medium bg-[#1A1F2C] dark:bg-[#F4F1EA] text-[#FAF9F6] dark:text-[#121212] hover:bg-[#B8860B] dark:hover:bg-[#D4A536] transition-colors rounded-sm cursor-pointer"
+            disabled={signingIn}
+            onClick={() => void handleSignIn()}
+            className="w-full py-3 px-6 text-sm font-medium bg-[#1A1F2C] dark:bg-[#F4F1EA] text-[#FAF9F6] dark:text-[#121212] hover:bg-[#B8860B] dark:hover:bg-[#D4A536] transition-colors rounded-sm cursor-pointer disabled:opacity-60"
           >
-            تسجيل الدخول بحساب Google المعتمد
+            {signingIn ? 'جارٍ فتح نافذة Google...' : 'تسجيل الدخول بحساب Google المعتمد'}
           </button>
+
+          <a
+            href={typeof window !== 'undefined' ? window.location.href : '#admin'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-2.5 px-5 text-xs font-medium border border-[#E6E2D8] dark:border-[#2E2D2A] text-[#4A4E59] dark:text-[#C8C4BA] hover:text-[#1A1F2C] dark:hover:text-[#F4F1EA] hover:border-[#B8860B] transition-colors rounded-sm"
+          >
+            فتح لوحة الإدارة في تبويب مستقل
+          </a>
+
           {user && (
-            <button
-              type="button"
-              onClick={() => void signOutAdmin()}
-              className="text-xs text-[#6B707B] underline underline-offset-4 cursor-pointer"
-            >
-              تسجيل الخروج ({user.email})
-            </button>
+            <div className="pt-2 space-y-1.5">
+              <p className="text-xs text-[#6B707B] dark:text-[#989388]">
+                مسجل حالياً بحساب: <span dir="ltr" className="font-medium">{user.email}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => void signOutAdmin()}
+                className="text-xs text-[#6B707B] underline underline-offset-4 cursor-pointer"
+              >
+                تسجيل الخروج والتبديل لحساب آخر
+              </button>
+            </div>
           )}
         </div>
       </div>

@@ -13,12 +13,69 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const ADMIN_EMAIL = 'agweily65@gmail.com';
 
 export function isAuthorizedAdmin(user: User | null): boolean {
   if (!user || !user.emailVerified) return false;
-  return user.email === ADMIN_EMAIL;
+  return (user.email || '').trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+}
+
+export function getAuthErrorDetails(err: unknown): { message: string; code: string } {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string'
+      ? err.code
+      : '';
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+  switch (code) {
+    case 'auth/popup-blocked':
+      return {
+        code,
+        message:
+          'المتصفح منع فتح نافذة تسجيل الدخول المنبثقة. اسمح بالنوافذ المنبثقة لهذا الموقع، أو افتح التطبيق في تبويب مستقل ثم جرّب مرة أخرى.',
+      };
+    case 'auth/popup-closed-by-user':
+      return {
+        code,
+        message: 'تم إغلاق نافذة تسجيل الدخول قبل إتمام الاختيار. اضغط الزر مجدداً واختر حسابك.',
+      };
+    case 'auth/cancelled-popup-request':
+      return {
+        code,
+        message: 'تم إلغاء الطلب بسبب فتح أكثر من نافذة في وقت واحد. انتظر لحظة ثم اضغط مرة واحدة فقط.',
+      };
+    case 'auth/unauthorized-domain':
+      return {
+        code,
+        message: `النطاق الحالي (${host}) غير مضاف ضمن النطاقات المصرح بها (Authorized domains) في إعدادات Firebase Authentication. أضفه من لوحة تحكم Firebase ثم أعد المحاولة.`,
+      };
+    case 'auth/operation-not-allowed':
+      return {
+        code,
+        message: 'تسجيل الدخول بحساب Google غير مفعّل في مشروع Firebase. يرجى تفعيله من قسم Authentication → Sign-in method.',
+      };
+    case 'auth/network-request-failed':
+      return {
+        code,
+        message: 'تعذّر الاتصال بخدمات Google. تحقق من اتصال الإنترنت أو تعطيل مانع الإعلانات مؤقتاً.',
+      };
+    case 'auth/web-storage-unsupported':
+      return {
+        code,
+        message: 'المتصفح يمنع تخزين الجلسة داخل الإطار الحالي. افتح المنصة في تبويب جديد مستقل لتسجيل الدخول.',
+      };
+    default: {
+      const raw = err instanceof Error ? err.message : '';
+      return {
+        code: code || 'auth/unknown',
+        message: raw
+          ? `تعذّر إتمام تسجيل الدخول (${code || 'خطأ غير متوقع'}). إذا كنت داخل نافذة المعاينة، افتح المنصة في تبويب جديد ثم أعد المحاولة.`
+          : 'تعذّر إتمام تسجيل الدخول بحساب Google. جرّب فتح المنصة في تبويب جديد مستقل.',
+      };
+    }
+  }
 }
 
 export enum OperationType {
