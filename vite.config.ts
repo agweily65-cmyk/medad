@@ -27,6 +27,18 @@ export default defineConfig(() => {
           }
         },
       },
+      // Cloudflare Workers rejects catch-all /* /index.html 200 inside _redirects;
+      // SPA routing is handled natively via wrangler.jsonc not_found_handling.
+      {
+        name: 'strip-legacy-redirects',
+        apply: 'build',
+        closeBundle(): void {
+          const redirectsPath = path.resolve(__dirname, 'dist/_redirects');
+          if (fs.existsSync(redirectsPath)) {
+            fs.rmSync(redirectsPath, {force: true});
+          }
+        },
+      },
     ],
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
